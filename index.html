@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ElecHub — Genuine Electronic Components #1</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js"></script>
+</head>
+
+<body>
+
+  <!-- ============================================================
+     TOAST NOTIFICATIONS
+     ============================================================ -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ============================================================
+     CART SIDE PANEL
+     ============================================================ -->
+  <div id="cartOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:199;display:none;"
+    onclick="closeCart()">
+  </div>
+
+  <div class="cart-panel" id="cartPanel">
+    <div class="cart-header">
+      <div class="cart-title">🛒 Shopping Cart</div>
+      <button class="cart-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-footer" id="cartFooter" style="display:none;">
+      <div class="cart-total">
+        <span class="cart-total-label">Total:</span>
+        <span class="cart-total-price" id="cartTotalPrice">$0.00</span>
+      </div>
+      <button class="checkout-btn" onclick="checkout()">💳 Checkout Now</button>
+    </div>
+  </div>
+
+  <!-- WISHLIST PANEL -->
+  <div id="wishlistOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:199;display:none;"
+    onclick="closeWishlist()"></div>
+  <div id="wishlistPanel">
+    <div class="cart-header">
+      <div class="cart-title">❤️ My Wishlist</div>
+      <button class="cart-close" onclick="closeWishlist()">✕</button>
+    </div>
+    <div class="cart-items" id="wishlistItems"></div>
+  </div>
+  </div>
+  </div>
+
+  <!-- ============================================================
+     AUTH MODAL — SIGN IN / REGISTER
+     ============================================================ -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal" style="max-width:420px;">
+      <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+      <div class="modal-title" id="authTitle">⚡ Sign In</div>
+      <div class="modal-sub" id="authSub">Welcome back to ElecHub!</div>
+
+      <!-- Tabs -->
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tabLogin" onclick="switchTab('login')">Sign In</button>
+        <button class="tab-btn" id="tabRegister" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginForm">
+        <div class="form-group">
+          <label class="form-label">Username / Email</label>
+          <input class="form-input" id="loginUser" type="text" placeholder="admin or your email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="loginPass" type="password" placeholder="Enter your password"
+            onkeydown="if(event.key==='Enter') doLogin()">
+          <div class="form-error" id="loginError">❌ Incorrect username or password</div>
+        </div>
+        <button class="btn-full primary" onclick="doLogin()">🔐 Sign In</button>
+        <div style="text-align:center;font-size:12px;color:var(--muted);margin-top:14px;">
+          Don't have an account? <a class="form-link" onclick="switchTab('register')">Register now</a>
+        </div>
+        <div class="form-hint">
+          💡 Demo account: <strong style="color:var(--accent)">admin</strong> /
+          <strong style="color:var(--accent)">123456</strong>
+        </div>
+      </div>
+
+      <!-- Register Form -->
+      <div id="registerForm" style="display:none;">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name</label>
+            <input class="form-input" id="regFirstName" placeholder="John">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name</label>
+            <input class="form-input" id="regLastName" placeholder="Doe">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" id="regEmail" type="email" placeholder="john@example.com">
+          <div class="form-error" id="emailError">❌ Please enter a valid email address</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input class="form-input" id="regUsername" placeholder="your_username">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" id="regPass" type="password" placeholder="Minimum 6 characters">
+          <div class="form-error" id="passError">❌ Password must be at least 6 characters</div>
+        </div>
+        <button class="btn-full primary" onclick="doRegister()">✅ Create Account</button>
+        <div class="form-success" id="regSuccess">🎉 Account created! Signing you in...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     ADD PRODUCT MODAL (Admin only)
+     ============================================================ -->
+  <div class="modal-overlay" id="addProductModal">
+    <div class="modal" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+      <button class="modal-close" onclick="closeModal('addProductModal')">✕</button>
+      <div class="modal-title">➕ Add New Product</div>
+      <div class="modal-sub">Add a product to the ElecHub catalog</div>
+
+      <div class="form-group">
+        <label class="form-label">Product Name *</label>
+        <input class="form-input" id="pName" placeholder="e.g. Arduino Uno R3 Official Board">
+        <div class="form-error" id="pNameError">❌ Please enter a product name</div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Current Price ($) *</label>
+          <input class="form-input" id="pPrice" type="number" step="0.01" placeholder="12.99">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Original Price ($)</label>
+          <input class="form-input" id="pOldPrice" type="number" step="0.01" placeholder="21.99">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select class="form-select" id="pCategory">
+            <option value="microcontroller">🤖 Microcontrollers</option>
+            <option value="sensor">📡 Sensors</option>
+            <option value="rf-module">📟 RF Modules</option>
+            <option value="power">🔋 Power & Battery</option>
+            <option value="display">🖥️ Displays</option>
+            <option value="component">⚡ Components</option>
+            <option value="connector">🔌 Connectors</option>
+            <option value="tools">🛠 Tools</option>
+            <option value="kit">📚 Starter Kits</option>
+            <option value="led">💡 LEDs</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Badge</label>
+          <select class="form-select" id="pBadge">
+            <option value="">None</option>
+            <option value="badge-new">🟢 NEW</option>
+            <option value="badge-sale">🟠 SALE</option>
+            <option value="badge-hot">🔴 HOT</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Icon / Emoji</label>
+          <input class="form-input" id="pIcon" placeholder="🤖" maxlength="4" style="font-size:20px;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Units Sold</label>
+          <input class="form-input" id="pSold" placeholder="1.2K">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Short Description</label>
+        <input class="form-input" id="pDesc" placeholder="Brief product description...">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Stock Quantity</label>
+          <input class="form-input" id="pStock" type="number" min="0" placeholder="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">SKU Code</label>
+          <input class="form-input" id="pSku" placeholder="e.g. ARD-UNO-R3">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Product Image</label>
+        <div class="img-upload-area" id="imgUploadArea" onclick="document.getElementById('pImage').click()">
+          <div class="img-upload-icon">📷</div>
+          <div class="img-upload-text">Click to upload image</div>
+          <div class="img-upload-hint">PNG, JPG, GIF up to 5MB</div>
+          <img id="imgPreviewThumb" src="" alt=""
+            style="display:none;max-height:100px;border-radius:8px;margin-top:8px;">
+        </div>
+        <input type="file" id="pImage" accept="image/*" style="display:none;" onchange="handleImageUpload(this)">
+      </div>
+
+      <!-- Live Preview -->
+      <div style="margin:16px 0;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:12px;">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;">
+          Live Preview</div>
+        <div id="productPreview" style="max-width:200px;"></div>
+      </div>
+
+      <button class="btn-full primary" onclick="doAddProduct()">➕ Add to Catalog</button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     TOPBAR
+     ============================================================ -->
+  <div class="topbar">
+    <div>
+      📞 <a href="tel:+18001234567">+1 (800) 123-4567</a>
+      &nbsp;|&nbsp;
+      ✉️ <a href="/cdn-cgi/l/email-protection#c7b4b2b7b7a8b5b387a2aba2a4afb2a5e9a4a8aa"><span class="__cf_email__"
+          data-cfemail="f5868085859a8781b5909990969d8097db969a98">[docuongmanh5@gmail.com&#160;protected]</span></a>
+    </div>
+    <div class="topbar-right">
+      <a href="#">📰 News & Docs</a>
+      <a href="#">❓ Support</a>
+      <span id="topbarAuth">
+        <a onclick="openModal('authModal')">Register</a>
+        <a onclick="openModal('authModal')">Sign In</a>
+      </span>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     HEADER
+     ============================================================ -->
+  <header>
+    <div class="header-inner">
+      <a href="#" class="logo">
+        <div class="logo-icon"><img src="image/Untitled.png"></div>
+        MANH<span>SUFLEX</span>
+      </a>
+
+      <div class="search-bar-wrap">
+        <div class="search-bar">
+          <input type="text" id="searchInput" placeholder="Search components: Arduino, ESP32, sensors..."
+            oninput="handleSearch(this.value)" onkeydown="if(event.key==='Enter') doSearch()">
+          <button class="search-btn" onclick="doSearch()">🔍</button>
+        </div>
+        <div class="search-dropdown" id="searchDropdown"></div>
+      </div>
+
+      <div class="header-actions">
+        <a href="#" class="icon-btn" id="wishlistBtn" onclick="event.preventDefault();openWishlist()">
+          ❤️ Wishlist
+          <span id="wishlistCount"
+            style="display:none;background:#ff3b30;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;align-items:center;justify-content:center;margin-left:2px;">0</span>
+        </a>
+        <a class="icon-btn cart-btn" onclick="openCart()" style="cursor:pointer;">
+          🛒 Cart
+          <span class="cart-badge" id="cartBadge">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+  <nav>
+    <ul class="nav-list">
+      <li><a href="#" class="active" onclick="setActiveNav(this)">🏠 Home</a></li>
+      <li><a href="#flashSale" onclick="setActiveNav(this)">⚡ Flash Sale <span class="flash-tag">HOT</span></a></li>
+      <li class="nav-dropdown-wrap">
+        <!-- <a href="#" class="nav-dropdown-trigger" onclick="return false;"> -->
+        <a href="#">📂 Categories</a>
+        <div class="nav-dropdown">
+          <a href="#" onclick="openCategoryView(event,'microcontroller')">🤖 Microcontrollers</a>
+          <a href="#" onclick="openCategoryView(event,'sensor')">📡 Sensors</a>
+          <a href="#" onclick="openCategoryView(event,'power')">🔋 Power & Battery</a>
+          <a href="#" onclick="openCategoryView(event,'rf-module')">📟 RF Modules</a>
+          <a href="#" onclick="openCategoryView(event,'connector')">🔌 Connectors</a>
+          <a href="#" onclick="openCategoryView(event,'tools')">🛠 Tools</a>
+          <a href="#" onclick="openCategoryView(event,'kit')">📚 Starter Kits</a>
+          <a href="#" onclick="openCategoryView(event,'component')">💡 IC Components</a>
+        </div>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- ============================================================
+     HERO
+     ============================================================ -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-tag">🔴 Live · Stock Always Available</div>
+      <h1>Genuine <span class="highlight">Electronics</span> Components #1 in the US</h1>
+      <p>Over 50,000 products — from Arduino, ESP32, Raspberry Pi to discrete electronic components. Nationwide shipping
+        and 24/7 technical support.</p>
+      <div class="hero-cta">
+        <a href="#flashSale" class="btn-primary">🛒 Shop Now ↗</a>
+        <a href="#categories" class="btn-secondary">📖 Browse Catalog</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="circuit-art">
+        <div class="circuit-ring ring1"></div>
+        <div class="circuit-ring ring2"></div>
+        <div class="circuit-ring ring3"></div>
+        <div class="circuit-node node1"></div>
+        <div class="circuit-node node2"></div>
+        <div class="circuit-node node3"></div>
+        <div class="center-chip">
+          <a href="#" class="logo">
+            <div class="logo-icon2"><img src="image/3.png"></div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+     STATS BAR
+     ============================================================ -->
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-num" data-target="50000">0</div>
+      <div class="stat-label">Products</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num" data-target="120000">0</div>
+      <div class="stat-label">Happy Customers</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">99.2%</div>
+      <div class="stat-label">Positive Reviews</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Technical Support</div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     CATEGORIES
+     ============================================================ -->
+  <section class="section" id="categories">
+    <div class="section-header">
+      <div class="section-title">Product Categories</div>
+      <a href="#" class="view-all" onclick="openAllProducts('',event)">View all →</a>
+    </div>
+
+    <!-- Scrollable category row -->
+    <div class="cat-scroll-wrap">
+      <button class="cat-scroll-btn left" onclick="scrollCats(-1)">‹</button>
+      <div class="cat-scroll" id="catScroll">
+        <a href="#" class="cat-card" data-cat="microcontroller" onclick="openCategoryView(event,'microcontroller')">
+          <div class="cat-icon">🤖</div>
+          <div class="cat-name">Microcontrollers</div>
+          <div class="cat-count">1,240 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="sensor" onclick="openCategoryView(event,'sensor')">
+          <div class="cat-icon">📡</div>
+          <div class="cat-name">Sensors</div>
+          <div class="cat-count">890 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="rf-module" onclick="openCategoryView(event,'rf-module')">
+          <div class="cat-icon">📟</div>
+          <div class="cat-name">RF Modules</div>
+          <div class="cat-count">320 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="power" onclick="openCategoryView(event,'power')">
+          <div class="cat-icon">🔋</div>
+          <div class="cat-name">Power & Battery</div>
+          <div class="cat-count">560 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="display" onclick="openCategoryView(event,'display')">
+          <div class="cat-icon">🖥️</div>
+          <div class="cat-name">Displays</div>
+          <div class="cat-count">210 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="component" onclick="openCategoryView(event,'component')">
+          <div class="cat-icon">⚡</div>
+          <div class="cat-name">Semiconductors</div>
+          <div class="cat-count">4,800 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="connector" onclick="openCategoryView(event,'connector')">
+          <div class="cat-icon">🔌</div>
+          <div class="cat-name">Connectors</div>
+          <div class="cat-count">1,100 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="tools" onclick="openCategoryView(event,'tools')">
+          <div class="cat-icon">🛠</div>
+          <div class="cat-name">Tools & Equipment</div>
+          <div class="cat-count">450 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="kit" onclick="openCategoryView(event,'kit')">
+          <div class="cat-icon">📚</div>
+          <div class="cat-name">Starter Kits</div>
+          <div class="cat-count">85 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="led" onclick="openCategoryView(event,'led')">
+          <div class="cat-icon">💡</div>
+          <div class="cat-name">LEDs & Lighting</div>
+          <div class="cat-count">730 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="audio" onclick="openCategoryView(event,'audio')">
+          <div class="cat-icon">🔊</div>
+          <div class="cat-name">Audio Modules</div>
+          <div class="cat-count">190 products</div>
+        </a>
+        <a href="#" class="cat-card" data-cat="motor" onclick="openCategoryView(event,'motor')">
+          <div class="cat-icon">⚙️</div>
+          <div class="cat-name">Motors & Actuators</div>
+          <div class="cat-count">280 products</div>
+        </a>
+      </div>
+      <button class="cat-scroll-btn right" onclick="scrollCats(1)">›</button>
+    </div>
+
+    <!-- Category product view (shown when a category is selected) -->
+    <div class="cat-view" id="catView" style="display:none;">
+      <div class="cat-view-header">
+        <div class="cat-view-title" id="catViewTitle"></div>
+        <button class="cat-view-close" onclick="closeCategoryView(event)">✕ Back to all categories</button>
+      </div>
+      <div class="product-grid" id="catViewGrid"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+     PRODUCT DETAIL MODAL
+     ============================================================ -->
+  <div class="modal-overlay" id="productModal">
+    <div class="modal product-detail-modal" style="max-width:560px;">
+      <button class="modal-close" onclick="closeModal('productModal')">✕</button>
+      <div id="productDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     PRODUCT DETAIL PAGE (full-screen overlay)
+     ============================================================ -->
+  <div id="productPage" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:400;overflow-y:auto;">
+    <div class="pdp-topbar">
+      <button class="pdp-back" onclick="closeProductPage()">← Back</button>
+      <div class="pdp-breadcrumb" id="pdpBreadcrumb">Home / Products</div>
+      <button class="pdp-cart-icon icon-btn" onclick="openCart()">🛒 <span id="pdpCartCount">0</span></button>
+    </div>
+    <div class="pdp-body" id="pdpBody"></div>
+  </div>
+
+  <!-- ============================================================
+     FLASH SALE
+     ============================================================ -->
+  <section class="section flash-section" id="flashSale">
+    <div class="flash-header">
+      <div class="flash-title">⚡ FLASH SALE</div>
+      <div class="countdown">
+        <div class="count-block">
+          <span class="count-num" id="hours">05</span>
+          <span class="count-label">Hours</span>
+        </div>
+        <span class="count-sep">:</span>
+        <div class="count-block">
+          <span class="count-num" id="mins">23</span>
+          <span class="count-label">Mins</span>
+        </div>
+        <span class="count-sep">:</span>
+        <div class="count-block">
+          <span class="count-num" id="secs">47</span>
+          <span class="count-label">Secs</span>
+        </div>
+      </div>
+      <a href="#" class="view-all" style="margin-left:auto;" onclick="openAllProducts('flash',event)">View all →</a>
+    </div>
+    <!-- Horizontal scrollable row -->
+    <div class="product-scroll-wrap">
+      <button class="scroll-btn left" onclick="scrollProducts('flashScroll',-1)">‹</button>
+      <div class="product-scroll" id="flashScroll"></div>
+      <button class="scroll-btn right" onclick="scrollProducts('flashScroll', 1)">›</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+     PROMOTIONAL BANNERS
+     ============================================================ -->
+  <section class="section" style="padding-top:20px;">
+    <div class="banner-row">
+      <div class="banner-card banner-1">
+        <div class="banner-bg-text">KIT</div>
+        <div class="banner-tag" style="color:var(--accent)">🚀 Perfect for Beginners</div>
+        <div class="banner-title">Arduino Learning<br>Starter Kit</div>
+        <a href="#" class="banner-btn" style="background:var(--accent);color:#000;font-weight:700;">Explore Now →</a>
+      </div>
+      <div class="banner-card banner-2">
+        <div class="banner-bg-text">IoT</div>
+        <div class="banner-tag" style="color:var(--accent2)">📡 IoT Projects</div>
+        <div class="banner-title">ESP32 & ESP8266<br>Connect Everything</div>
+        <a href="#" class="banner-btn" style="background:var(--accent2);color:#fff;font-weight:700;">Shop Now →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+     NEW PRODUCTS
+     ============================================================ -->
+  <section class="section" id="newProducts" style="padding-top:0;">
+    <div class="section-header">
+      <div class="section-title">Latest Products</div>
+      <a href="#" class="view-all" onclick="openAllProducts('new',event)">View all →</a>
+    </div>
+    <!-- Horizontal scrollable row -->
+    <div class="product-scroll-wrap">
+      <button class="scroll-btn left" onclick="scrollProducts('newScroll',-1)">‹</button>
+      <div class="product-scroll" id="newScroll"></div>
+      <button class="scroll-btn right" onclick="scrollProducts('newScroll', 1)">›</button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+     FEATURES / TRUST BADGES
+     ============================================================ -->
+  <div class="features">
+    <div class="feature">
+      <div class="feature-icon">🚚</div>
+      <div>
+        <div class="feature-title">Nationwide Shipping</div>
+        <div class="feature-sub">Same-day delivery in major metro areas</div>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">✅</div>
+      <div>
+        <div class="feature-title">100% Genuine Parts</div>
+        <div class="feature-sub">Quality guaranteed, full warranty included</div>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">🔧</div>
+      <div>
+        <div class="feature-title">24/7 Tech Support</div>
+        <div class="feature-sub">Engineer team available around the clock</div>
+      </div>
+    </div>
+    <div class="feature">
+      <div class="feature-icon">↩️</div>
+      <div>
+        <div class="feature-title">30-Day Returns</div>
+        <div class="feature-sub">Full refund for any manufacturing defect</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+     FOOTER
+     ============================================================ -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo">⚡ ELEC<span style="color:var(--accent2)">HUB</span></div>
+        <p class="footer-desc">
+          America's leading genuine electronic components store. Specializing in Arduino, ESP32, Raspberry Pi and
+          thousands of electronic parts for education, research, and production.
+        </p>
+        <div class="social-links">
+          <a href="#" class="social-btn" title="Facebook">📘</a>
+          <a href="#" class="social-btn" title="YouTube">📺</a>
+          <a href="#" class="social-btn" title="Instagram">📸</a>
+          <a href="#" class="social-btn" title="TikTok">🎵</a>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Categories</h4>
+        <ul>
+          <li><a href="#">Microcontrollers</a></li>
+          <li><a href="#">Sensors</a></li>
+          <li><a href="#">RF Modules</a></li>
+          <li><a href="#">LCD / OLED Displays</a></li>
+          <li><a href="#">Power & Battery</a></li>
+          <li><a href="#">Starter Kits</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">How to Order</a></li>
+          <li><a href="#">Shipping Policy</a></li>
+          <li><a href="#">Return Policy</a></li>
+          <li><a href="#">Product Warranty</a></li>
+          <li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="#">📞 +1 (800) 123-4567</a></li>
+          <li><a href="#">✉️ <span class="__cf_email__"
+                data-cfemail="b8cbcdc8c8d7caccf8ddd4dddbd0cdda96dbd7d5">[email&#160;protected]</span></a></li>
+          <li><a href="#">📍 123 Innovation Drive, San Jose, CA</a></li>
+          <li><a href="#">🕐 Mon–Sat: 8:00 AM – 6:00 PM</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2025 ElecHub. All rights reserved.</span>
+      <span>Built with ❤️ for the electronics community</span>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+     ADMIN FAB — Add Product Button (visible to admins only)
+     ============================================================ -->
+  <button class="admin-fab" id="adminFab" onclick="openModal('addProductModal')" title="Add Product">➕</button>
+  <div class="admin-fab-label" id="adminFabLabel">Add Product</div>
+
+  <!-- ============================================================
+     ALL PRODUCTS PAGE (full-screen overlay)
+     ============================================================ -->
+  <div id="allProductsPage"
+    style="display:none;position:fixed;inset:0;background:var(--bg);z-index:400;overflow-y:auto;">
+    <!-- Topbar -->
+    <div class="pdp-topbar">
+      <button class="pdp-back" onclick="closeAllProducts()">← Back</button>
+      <div class="pdp-breadcrumb">Home / All Products</div>
+      <button class="pdp-cart-icon icon-btn" onclick="openCart()">🛒 <span id="apCartCount">0</span></button>
+    </div>
+
+    <!-- Toolbar: search + filters -->
+    <div class="ap-toolbar">
+      <div class="ap-search-wrap">
+        <input class="ap-search" id="apSearch" type="text" placeholder="🔍  Search products..." oninput="apFilter()">
+      </div>
+      <div class="ap-filters">
+        <select class="ap-select" id="apCategory" onchange="apFilter()">
+          <option value="">All Categories</option>
+          <option value="microcontroller">🤖 Microcontrollers</option>
+          <option value="sensor">📡 Sensors</option>
+          <option value="rf-module">📟 RF Modules</option>
+          <option value="power">🔋 Power & Battery</option>
+          <option value="display">🖥️ Displays</option>
+          <option value="component">⚡ Components</option>
+          <option value="connector">🔌 Connectors</option>
+          <option value="tools">🛠 Tools</option>
+          <option value="kit">📚 Starter Kits</option>
+          <option value="led">💡 LEDs</option>
+        </select>
+        <select class="ap-select" id="apSort" onchange="apFilter()">
+          <option value="default">Sort: Default</option>
+          <option value="price-asc">Price: Low → High</option>
+          <option value="price-desc">Price: High → Low</option>
+          <option value="sold">Best Selling</option>
+          <option value="rating">Top Rated</option>
+          <option value="newest">Newest</option>
+        </select>
+        <select class="ap-select" id="apBadge" onchange="apFilter()">
+          <option value="">All Badges</option>
+          <option value="badge-new">🟢 NEW</option>
+          <option value="badge-sale">🟠 SALE</option>
+          <option value="badge-hot">🔴 HOT</option>
+        </select>
+      </div>
+      <div class="ap-result-count" id="apResultCount">0 products</div>
+    </div>
+
+    <!-- Grid -->
+    <div class="ap-body">
+      <div class="product-grid" id="apGrid"></div>
+      <div class="ap-empty" id="apEmpty" style="display:none;">
+        <div style="font-size:48px;">🔍</div>
+        <div style="font-weight:700;margin:12px 0 6px;">No products found</div>
+        <div style="font-size:13px;color:var(--muted);">Try adjusting your search or filters</div>
+      </div>
+    </div>
+  </div>
+
+
+  <button class="ai-fab" id="aiFab" onclick="toggleAiPanel()" title="AI Support">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z" />
+      <path d="M12 2a10 10 0 100 20A10 10 0 0012 2zm0 18a8 8 0 110-16 8 8 0 010 16zm-1-5h2v2h-2zm0-8h2v6h-2z" />
+    </svg>
+    <svg viewBox="0 0 24 24" style="position:absolute">
+      <path
+        d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z" />
+    </svg>
+    <span class="ai-fab-badge">AI</span>
+  </button>
+
+  <!-- AI Chat Panel -->
+  <div class="ai-panel" id="aiPanel">
+    <div class="ai-header">
+      <div class="ai-avatar">🤖</div>
+      <div class="ai-header-info">
+        <div class="ai-header-name">ElecHub Assistant</div>
+        <div class="ai-header-status">
+          <div class="ai-status-dot"></div>
+          Online — Ready to help
+        </div>
+      </div>
+      <button class="ai-close" onclick="toggleAiPanel()">✕</button>
+    </div>
+
+    <div class="ai-suggestions" id="aiSuggestions">
+      <button class="ai-chip" onclick="sendChip(this)">🔍 Find a product</button>
+      <button class="ai-chip" onclick="sendChip(this)">🚚 Shipping info</button>
+      <button class="ai-chip" onclick="sendChip(this)">↩️ Return policy</button>
+      <button class="ai-chip" onclick="sendChip(this)">🔧 Arduino help</button>
+      <button class="ai-chip" onclick="sendChip(this)">📡 ESP32 guide</button>
+      <button class="ai-chip" onclick="sendChip(this)">💰 Bulk pricing</button>
+    </div>
+
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot">
+        <div class="ai-msg-avatar">🤖</div>
+        <div class="ai-bubble">
+          👋 Hi! I'm ElecHub's AI assistant.<br><br>
+          I can help you find components, answer technical questions about Arduino, ESP32, sensors, and more. What do
+          you need?
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-input-wrap">
+      <textarea class="ai-input" id="aiInput" placeholder="Ask anything about electronics..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiMessage();}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="ai-send" id="aiSendBtn" onclick="sendAiMessage()">
+        <svg viewBox="0 0 24 24">
+          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" />
+        </svg>
+      </button>
+    </div>
+    <div class="ai-footer">Powered by <span>Gemini AI</span> · ElecHub Support</div>
+  </div>
+</body>
+
+</html>
